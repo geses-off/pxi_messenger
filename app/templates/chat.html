@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>PXI_messenger</title>
+    <link rel="stylesheet" href="static/style.css">
+</head>
+<body class="app-body">
+    <div class="glass-container">
+        <aside class="app-sidebar">
+            <div class="sidebar-top">
+                <div class="profile-brief">
+                    <div class="user-avatar-main">🤬</div>
+                    <span class="user-name-label" id="my-username">{{name}}</span>
+                    <button class="add-chat-btn" id="plus-btn" onclick="toggleActionMenu(event)">+</button>
+                    <div id="action-menu" class="action-menu" style="display:none;">
+                        <button onclick="openModal('group')">👥 Группа</button>
+                        <button onclick="openModal('channel')">📢 Канал</button>
+                    </div>
+
+                </div>
+                <div class="search-wrapper">
+                    <input type="text" id="user-search" placeholder="Поиск пользователей...">
+                </div>
+            </div>
+            <!-- Модалка (скрыта по умолчанию) -->
+            <div id="create-modal" class="modal-overlay" style="display:none;">
+                <div class="modal-content">
+                    <h3 id="modal-title">Создать</h3>
+                    <input type="text" id="new-chat-name" placeholder="Название...">
+                    <div class="modal-buttons">
+                        <button onclick="closeModal()">Отмена</button>
+                        <button id="confirm-create-btn" class="primary-btn">Создать</button>
+                    </div>
+                </div>
+            </div>
+            <div class="sidebar-nav">
+        <div class="nav-item active" onclick="switchTab('direct', this)">💬 Личка</div>
+        <div class="nav-item" onclick="switchTab('group', this)">👥 Группы</div>
+        <div class="nav-item" onclick="switchTab('channel', this)">📢 Каналы</div>
+        </div>
+
+     
+            <div class="items-list" id="contacts-list">
+    <!-- Технический чат -->
+        <div class="list-item" id="chat-item-Разработка" onclick="selectChat('Разработка', this)">
+            <div class="item-icon user-icon">PXI</div>
+            <div class="item-details">
+            <div class="item-name">Разработка</div>
+            <div class="item-last">Выберите чат</div>
+            </div>
+        </div>
+
+        <!-- чаты из базы данных -->
+        {% for chat_user in chats %}
+        <div class="list-item" id="chat-item-{{ chat_user }}" onclick="selectChat('{{ chat_user }}', this)">
+        <div class="item-icon user-icon">{{ chat_user[0] | upper }}</div>
+        <div class="item-details">
+            <div class="item-name">{{ chat_user }}</div>
+            <div class="item-last">Нажмите, чтобы открыть историю</div>
+        </div>
+        </div>
+        {% endfor %}
+        </div>
+        <div class="sidebar-footer">
+                <div class="version-tag">PXI_messenger v2.2.3</div>
+                <div class="warning-text">Шифрование отсутствует. Отправка данных на ваш страх и риск.</div>
+            </div>
+        </aside>
+
+        <main class="app-main-chat">
+            <header class="main-header">
+                <div class="header-info">
+                    <button class="back-btn" onclick="closeChat()" title="Назад">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="19" y1="12" x2="5" y2="12"></line>
+                    <polyline points="12 19 5 12 12 5"></polyline>
+                    </svg>
+                    </button>
+                    <h3 id="chat-with-title">Разработка</h3>
+                </div>
+               <button id="delete-chat-btn" class="delete-btn" style="display:none;" onclick="confirmDelete()" title="Удалить чат">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="3 6 5 6 21 6"></polyline>
+                    <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                    <line x1="10" y1="11" x2="10" y2="17"></line>
+                    <line x1="14" y1="11" x2="14" y2="17"></line>
+                    </svg>
+                </button>
+
+            </header>
+            <div class="chat-viewport" id="chat-v"></div>
+            <footer class="main-footer">
+                <div class="input-container">
+                    <input type="text" placeholder="Сообщение..." id="m-input">
+                    <button type="button" class="emoji-trigger" id="emoji-btn">😊</button>  
+                    <div class="emoji-picker" id="emoji-picker" style="display: none;">
+                 <!-- Эмоции и лица -->
+                <span>😀</span><span>😂</span><span>🤣</span><span>😊</span><span>😍</span><span>😘</span><span>😜</span><span>😎</span><span>🤩</span><span>🥳</span>
+                <span>🤔</span><span>🤨</span><span>😐</span><span>😑</span><span>🙄</span><span>😏</span><span>😴</span><span>😷</span><span>🤒</span><span>🤢</span>
+                <span>🥵</span><span>🥶</span><span>🥴</span><span>😵</span><span>🤯</span><span>🥳</span><span>😭</span><span>😱</span><span>😤</span><span>😡</span>
+
+                <!-- Жесты и люди -->
+                <span>👍</span><span>👎</span><span>👌</span><span>✌️</span><span>🤞</span><span>🤟</span><span>🤘</span><span>🤙</span><span>🤝</span><span>👏</span>
+                <span>🙌</span><span>👐</span><span>🤲</span><span>🙏</span><span>💪</span><span>🤳</span><span>🧠</span><span>👀</span><span>👅</span><span>👄</span>
+
+                <!-- Сердца и эффекты -->
+                <span>❤️</span><span>🧡</span><span>💛</span><span>💚</span><span>💙</span><span>💜</span><span>🖤</span><span>🤍</span><span>💔</span><span>❣️</span>
+                    
+                </div>
+                    <button class="send-btn-modern" id="send-btn">></button>
+                </div>
+            </footer>
+        </main>
+    </div>
+    <div id="custom-confirm" class="modal-overlay" style="display:none;">
+    <div class="modal-content confirm-box">
+        <h3>Удаление чата</h3>
+        <p id="confirm-text"></p>
+        <div class="modal-buttons">
+            <button onclick="closeConfirm()" class="secondary-btn">Отмена</button>
+            <button id="execute-delete-btn" class="danger-btn">Удалить</button>
+        </div>
+    </div>
+</div>
+<!-- Выдвижная панель профиля -->
+<div id="profile-drawer" class="profile-drawer">
+    <div class="drawer-content glass-container">
+        <button class="close-drawer" onclick="closeProfile()">×</button>
+        
+        <div class="profile-header">
+            <div class="profile-avatar" id="p-avatar">🤬</div>
+            <h2 id="p-display-name">Загрузка...</h2>
+            <span class="status-badge" id="p-status">offline</span>
+        </div>
+
+        <div class="profile-info">
+            <label>Имя пользователя</label>
+            <p id="p-username">@username</p>
+            
+            <label>О себе</label>
+            <p id="p-bio">Здесь пока пусто...</p>
+            
+            <label>Был в сети</label>
+            <p id="p-last-seen">-</p>
+        </div>
+        
+        <button class="primary-btn edit-prof-btn">Редактировать</button>
+    </div>
+</div>
+
+
+    <script>
+        const myName = document.getElementById('my-username').innerText;
+        const chatViewport = document.getElementById('chat-v');
+        const messageInput = document.getElementById('m-input');
+        const chatTitle = document.getElementById('chat-with-title');
+        const contactsList = document.getElementById('contacts-list');
+        const searchInput = document.getElementById('user-search');
+        const emojiBtn = document.getElementById('emoji-btn');
+        const emojiPicker = document.getElementById('emoji-picker');
+        let currentTab = 'direct';
+        let currentCreateType = 'group';
+        let currentChatId = null;
+        const deleteBtn = document.getElementById('delete-chat-btn');
+        // Безопасное подключение (WS/WSS)
+        const wsProtocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+        const socket = new WebSocket(`${wsProtocol}//${window.location.host}/ws/${myName}`);
+        // поиск пользователей
+        let initialContactsHTML = contactsList.innerHTML;
+searchInput.oninput = async () => {
+    const query = searchInput.value.trim();
+    
+    if (query.length < 1) { 
+        if (currentTab === 'direct') {
+            contactsList.innerHTML = initialContactsHTML;
+        } else {
+            const activeNav = document.querySelector('.nav-item.active');
+            switchTab(currentTab, activeNav);
+        }
+        return;
+    }
+
+    const url = currentTab === 'direct' 
+        ? `/search_users?query=${query}` 
+        : `/search_chats?query=${query}&type=${currentTab}`;
+
+    const response = await fetch(url);
+    const results = await response.json();
+
+    contactsList.innerHTML = ''; 
+    results.forEach(res => {
+        const item = document.createElement('div');
+        item.className = 'list-item';
+        
+        if (currentTab === 'direct') {
+            if (res.username === myName) return;
+
+            item.onclick = () => selectChat(res.username, item, false);
+            item.innerHTML = `
+                <div class="item-icon user-icon">${res.username[0].toUpperCase()}</div>
+                <div class="item-details" id="chat-item-${res.username}">
+                    <div class="item-name">${res.username}</div>
+                    <div class="item-last">Начать диалог</div>
+                </div>`;
+        } else {
+            // Для групп/каналов передаем res.name и ставим флаг true
+            item.onclick = () => selectChat(res.name, item, true);
+            item.innerHTML = `
+                <div class="item-icon group-icon">${res.name[0].toUpperCase()}</div>
+                <div class="item-details" id="chat-item-${res.id}">
+                    <div class="item-name">${res.name}</div>
+                    <div class="item-last">${currentTab === 'group' ? 'Группа' : 'Канал'}</div>
+                </div>`;
+        }
+        contactsList.appendChild(item);
+    });
+};
+
+async function switchTab(type, element) {
+    currentTab = type;
+    document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+    element.classList.add('active');
+    
+    if (type === 'direct') {
+        contactsList.innerHTML = initialContactsHTML;
+        return;
+    }
+
+    const response = await fetch(`/get_chats?type=${type}`);
+    const chats = await response.json();
+
+    contactsList.innerHTML = ''; 
+    chats.forEach(chat => {
+        const item = document.createElement('div');
+        item.className = 'list-item';
+        item.onclick = () => selectChat(chat.name, item, true); 
+        item.innerHTML = `
+            <div class="item-icon group-icon">${chat.name[0].toUpperCase()}</div>
+            <div class="item-details" id="chat-item-${chat.id}">
+                <div class="item-name">${chat.name}</div>
+                <div class="item-last">${type === 'group' ? 'Групповой чат' : 'Подписаться на канал'}</div>
+            </div>`;
+        contactsList.appendChild(item);
+    });
+}
+
+async function selectChat(target, element, isGroup = false) {
+    chatTitle.innerText = target;
+    chatTitle.dataset.type = isGroup ? 'group' : 'direct'; 
+    document.body.classList.add('chat-open'); 
+    const details = element.querySelector('.item-details');
+    const rawId = details.id.replace('chat-item-', '');
+    currentChatId = rawId; 
+     if (target !== 'Разработка') {
+        deleteBtn.style.display = 'block';
+    } else {
+        deleteBtn.style.display = 'none';
+    }
+    chatViewport.innerHTML = 'Загрузка...';
+    document.querySelectorAll('.list-item').forEach(el => el.classList.remove('active'));
+    if (element) element.classList.add('active');
+
+    try {
+        const url = isGroup 
+            ? `/messages/${currentChatId}?current_user=${myName}`
+            : `/messages/by_name/${target}?current_user=${myName}`;
+            
+        const response = await fetch(url);
+        if (!response.ok) throw new Error("Ошибка сервера");
+        
+        const history = await response.json();
+        
+        chatViewport.innerHTML = '';
+        history.forEach(msg => {
+            const msgType = msg.sender === myName ? 'outgoing' : 'incoming';
+            renderMessage(msg.sender, msg.text, msgType, msg.time);
+        });
+        
+        chatViewport.scrollTop = chatViewport.scrollHeight;
+        
+    } catch (err) {
+        console.error(err);
+        chatViewport.innerHTML = '<div style="padding:10px; color:gray;">История пуста</div>';
+    }
+}
+        function renderMessage(name, text, type, time = null) {
+            const displayTime = time || new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+            const msgHtml = `
+                <div class="msg-group ${type}">
+                    <div class="msg-bubble">
+                        ${type === 'incoming' ? `<span class="sender-name">${name}</span>` : ''}
+                        <div class="text">${text}</div>
+                        <span class="time-stamp">${displayTime}</span>
+                    </div>
+                </div>`;
+            chatViewport.insertAdjacentHTML('beforeend', msgHtml);
+            chatViewport.scrollTop = chatViewport.scrollHeight;
+        }
+
+        // Обработка входящих сообщений (УВЕДОМЛЕНИЯ)
+        socket.onmessage = function(event) {
+            const data = JSON.parse(event.data);
+            let item = document.getElementById(`chat-item-${data.sender}`);
+            if (data.sender === chatTitle.innerText) {
+                renderMessage(data.sender, data.text, 'incoming');
+            } else {
+                // Ищем контакт в списке для уведомления
+                const items = document.querySelectorAll('.list-item');
+                items.forEach(item => {
+                    if (item.querySelector('.item-name').innerText === data.sender) {
+                        item.classList.add('unread-notify');
+                        const last = item.querySelector('.item-last');
+                        last.innerText = `📩 ${data.text.length > 10 ? data.text.substring(0, 10) + '...' : data.text}`;
+                        last.classList.add('unread-badge');
+                        contactsList.prepend(item);
+                    }
+                });
+            }
+            initialContactsHTML = contactsList.innerHTML;
+        };
+
+  function sendMessage() {
+    const text = messageInput.value.trim();
+    const target = chatTitle.innerText; 
+    const chatType = chatTitle.dataset.type;
+
+    if (!target || target === "Разработка") return alert("Выберите чат!");
+    
+    if (text && socket.readyState === WebSocket.OPEN) {
+        const payload = { text: text };
+        if (chatType === 'group' || chatType === 'channel') {
+            payload.chat_id = parseInt(currentChatId);
+        } else {
+            payload.receiver = target;
+        }
+
+        socket.send(JSON.stringify(payload));
+        renderMessage(myName, text, 'outgoing');
+        messageInput.value = '';
+        
+        if (chatType === 'direct') {
+            const tempDiv = document.createElement('div');
+            tempDiv.innerHTML = initialContactsHTML;
+
+            let existingItem = tempDiv.querySelector(`#chat-item-${target}`);
+
+            if (existingItem) {
+                const listItem = existingItem.closest('.list-item');
+                listItem.querySelector('.item-last').innerText = text.length > 10 ? text.substring(0, 10) + '...' : text;
+                tempDiv.prepend(listItem);
+            } else {
+                const newItemHTML = `
+                    <div class="list-item" onclick="selectChat('${target}', this, false)">
+                        <div class="item-icon user-icon">${target[0].toUpperCase()}</div>
+                        <div class="item-details" id="chat-item-${target}">
+                            <div class="item-name">${target}</div>
+                            <div class="item-last">${text.length > 10 ? text.substring(0, 10) + '...' : text}</div>
+                        </div>
+                    </div>`;
+                tempDiv.insertAdjacentHTML('afterbegin', newItemHTML);
+            }
+
+            initialContactsHTML = tempDiv.innerHTML;
+
+            if (searchInput.value.trim() === "" && currentTab === 'direct') {
+                contactsList.innerHTML = initialContactsHTML;
+            }
+        }
+    }
+}
+
+
+        document.getElementById('send-btn').onclick = sendMessage;
+        messageInput.onkeypress = (e) => { if(e.key === 'Enter') sendMessage() };
+
+        emojiBtn.onclick = () => {
+            emojiPicker.style.display = emojiPicker.style.display === 'none' ? 'grid' : 'none';
+        };
+
+        emojiPicker.querySelectorAll('span').forEach(emoji => {
+            emoji.onclick = () => {
+            messageInput.value += emoji.innerText; // Добавляем в инпут
+            messageInput.focus(); // Возвращаем фокус на поле ввода
+            emojiPicker.style.display = 'none'; // Закрываем панель
+            };
+        });
+
+        document.addEventListener('click', (e) => {
+            if (!emojiBtn.contains(e.target) && !emojiPicker.contains(e.target)) {
+            emojiPicker.style.display = 'none';
+        }
+});
+
+        function openModal(type) {
+            currentCreateType = type;
+            document.getElementById('modal-title').innerText = type === 'group' ? 'Новая группа' : 'Новый канал';
+            document.getElementById('create-modal').style.display = 'flex';
+        }
+
+        function closeModal() {
+            document.getElementById('create-modal').style.display = 'none';
+        }
+
+        document.getElementById('confirm-create-btn').onclick = async () => {
+            const name = document.getElementById('new-chat-name').value;
+            if (!name) return alert("Введите название");
+
+            const response = await fetch('/chat', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ name: name, type: currentCreateType })
+        });
+
+        if (response.ok) {
+            location.reload(); // Перезагрузим, чтобы чат появился в списке
+        }
+        else if (response.status === 400) {
+            const errorData = await response.json();
+            alert(errorData.detail || "Такое имя уже используется");
+        } 
+        else {
+        alert("Ошибка при создании");
+        }
+};
+function toggleActionMenu() {
+    const menu = document.getElementById('action-menu');
+    menu.style.display = menu.style.display === 'none' ? 'flex' : 'none';
+}
+
+// Закрывать меню при клике в любом другом месте
+document.addEventListener('click', (e) => {
+    if (!e.target.closest('.add-chat-btn') && !e.target.closest('#action-menu')) {
+        document.getElementById('action-menu').style.display = 'none';
+    }
+});
+// Функции управления модалкой
+function closeConfirm() {
+    document.getElementById('custom-confirm').style.display = 'none';
+}
+
+async function confirmDelete() {
+    const targetName = chatTitle.innerText;
+    if (!targetName || targetName === 'Разработка') return;
+
+    // Показываем нашу модалку вместо confirm()
+    const modal = document.getElementById('custom-confirm');
+    const confirmText = document.getElementById('confirm-text');
+    const deleteBtn = document.getElementById('execute-delete-btn');
+
+    confirmText.innerText = `Удалить переписку с ${targetName}?`;
+    modal.style.display = 'flex';
+
+    // Вешаем действие на кнопку "Удалить" в модалке
+    deleteBtn.onclick = async () => {
+        closeConfirm();
+        await executeDeletion(targetName);
+    };
+}
+
+async function executeDeletion(targetName) {
+    try {
+        const response = await fetch(`/chat/direct/${targetName}`, { method: 'DELETE' });
+
+        if (response.ok) {
+            const items = document.querySelectorAll('.list-item');
+            items.forEach(item => {
+                if (item.querySelector('.item-name').innerText === targetName) {
+                    item.style.transition = 'all 0.5s cubic-bezier(0.4, 0, 0.2, 1)';
+                    item.style.opacity = '0';
+                    item.style.transform = 'translateX(-30px)';
+                    item.style.height = '0'; // Схлопываем место
+                    item.style.margin = '0';
+                    item.style.padding = '0';
+                    setTimeout(() => {
+                        item.remove();
+                        initialContactsHTML = contactsList.innerHTML;
+                    }, 500);
+                }
+            });
+
+            chatTitle.innerText = "Разработка";
+          chatViewport.innerHTML = `
+            <div class="empty-state-container">
+            <div class="empty-state-visual">
+            <svg width="80" height="80" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+                <line x1="9" y1="9" x2="15" y2="15"></line>
+                <line x1="15" y1="9" x2="9" y2="15"></line>
+            </svg>
+        </div>
+        <div class="empty-state-title">Диалог удален</div>
+        <div class="empty-state-desc">История сообщений очищена</div>
+        </div>`;
+
+            document.getElementById('delete-chat-btn').style.display = 'none';
+        }
+    } catch (err) {
+        console.error(err);
+    }
+}
+
+async function openProfile(username) {
+    const drawer = document.getElementById('profile-drawer');
+    drawer.classList.add('open');
+
+    try {
+        const response = await fetch(`/get_profile/${username}`);
+        const data = await response.json();
+
+        document.getElementById('p-display-name').innerText = data.display_name || myName;
+        document.getElementById('p-username').innerText = `@${data.username}`;
+        document.getElementById('p-avatar').innerText = data.avatar_url || '🤬';
+        document.getElementById('p-bio').innerText = data.bio || 'Нет описания';
+        
+        const status = document.getElementById('p-status');
+        status.innerText = data.is_online ? 'online' : 'offline';
+        status.className = `status-badge ${data.is_online ? 'online' : ''}`;
+        
+        document.getElementById('p-last-seen').innerText = data.last_seen;
+    } catch (e) {
+        console.error("Ошибка загрузки профиля", e);
+    }
+}
+
+function closeProfile() {
+    document.getElementById('profile-drawer').classList.remove('open');
+}
+
+document.querySelector('.user-avatar-main').onclick = () => openProfile(myName);
+
+chatTitle.onclick = () => {
+    const targetUser = chatTitle.innerText;
+    if (targetUser !== "Разработка") {
+        openProfile(targetUser);
+    }
+};
+
+window.onclick = function(event) {
+    const modal = document.getElementById('custom-confirm');
+    if (event.target === modal) {
+        closeConfirm();
+    }
+}
+
+function openChat() {
+    document.body.classList.add('chat-open');
+}
+
+function closeChat() {
+    document.body.classList.remove('chat-open');
+}
+
+
+
+    </script>
+</body>
+</html>

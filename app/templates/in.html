@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Messenger | Вход</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body class="auth-page">
+    <div class="auth-container">
+        <div class="logo-wrapper">
+            <div class="logo-placeholder">
+                <img src="/static/logo.png" alt="Logo">
+            </div>
+        </div>
+
+        <h2 id="form-title" style="margin-bottom: 10px;">С возвращением!</h2>
+        <p id="form-subtitle" style="color: #666; margin-bottom: 25px; font-size: 14px;">Пожалуйста, войдите в свой аккаунт</p>
+
+        <form id="auth-form">
+            <div class="input-group">
+                <input type="text" placeholder="Имя пользователя" id="username">
+            </div>
+            <div class="input-group">
+                <input type="password" placeholder="Пароль" id="password">
+            </div>
+            <div id="error-message" style="color: #ff4d4d; font-size: 13px; margin-bottom: 15px; display: none; text-align: center;">
+                Пожалуйста, заполните все поля
+            </div>
+
+            <button type="submit" class="btn-main" id="submit-btn">Войти</button>
+        </form>
+
+        <div class="toggle-form" style="margin-top: 20px; font-size: 14px;">
+            <span id="toggle-text">Нет аккаунта?</span>
+            <a href="#" id="toggle-link" style="color: #007bff; text-decoration: none; font-weight: 600;">Зарегистрироваться</a>
+        </div>
+    </div>
+
+    <script>
+        const link = document.getElementById('toggle-link');
+        const title = document.getElementById('form-title');
+        const subtitle = document.getElementById('form-subtitle');
+        const btn = document.getElementById('submit-btn');
+        const toggleText = document.getElementById('toggle-text');
+        const authForm = document.getElementById('auth-form');
+        const usernameInput = document.getElementById('username');
+        const passwordInput = document.getElementById('password');
+        const errorMsg = document.getElementById('error-message');
+
+        let isLogin = true;
+
+        link.addEventListener('click', (e) => {
+            e.preventDefault();
+            isLogin = !isLogin;
+            errorMsg.style.display = 'none';
+
+            title.innerText = isLogin ? 'С возвращением!' : 'Создать аккаунт';
+            subtitle.innerText = isLogin ? 'Пожалуйста, войдите в свой аккаунт' : 'Присоединяйтесь к нашему мессенджеру';
+            btn.innerText = isLogin ? 'Войти' : 'Создать';
+            toggleText.innerText = isLogin ? 'Нет аккаунта?' : 'Уже есть аккаунт?';
+            link.innerText = isLogin ? 'Зарегистрироваться' : 'Войти';
+        });
+
+        authForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            if (usernameInput.value.trim() === "" || passwordInput.value.trim() === "") {
+                errorMsg.innerText = "Пожалуйста, заполните все поля";
+                errorMsg.style.display = 'block';
+                return;
+            }
+            const formData = {
+                username : usernameInput.value,
+                password: passwordInput.value,
+                is_login: isLogin
+            }
+            try {
+                const response = await fetch('/auth', {
+                    method: 'POST',
+                    headers:{
+                        'Content-Type' : 'application/json'
+                    },
+                    body: JSON.stringify(formData)
+                });
+                const result = await response.json();
+
+                if (result.error) {
+                    errorMsg.innerText = result.error;
+                    errorMsg.style.display = 'block';
+                } else if (result.status === "ok") {
+                    window.location.href = "/chat"; 
+                } else {
+                    alert(result.status);
+                    if (!isLogin) link.click(); 
+                }
+            } catch (err) {
+                errorMsg.innerText = "Ошибка сервера";
+                errorMsg.style.display = 'block';
+            }
+        });
+
+        [usernameInput, passwordInput].forEach(input => {
+            input.addEventListener('input', () => {
+                errorMsg.style.display = 'none';
+            });
+        });
+        window.addEventListener('load', () => {
+    const splash = document.getElementById('splash-screen');
+
+    setTimeout(() => {
+        splash.classList.add('hidden');
+        
+        setTimeout(() => {
+            splash.remove();
+        }, 600);
+    }, 3500); 
+});
+
+    </script>
+</body>
+<div id="splash-screen" class="splash-screen">
+    <div class="splash-content">
+        <div class="splash-logo-container">
+            <div class="splash-logo">
+                <img src="/static/logo.png" alt="Logo">
+            </div>
+        </div>
+        <div class="splash-text-container">
+            <h1 class="splash-title">PXI Messenger</h1>
+            <p class="splash-subtitle">Больше чем просто чат</p>
+        </div>
+    </div>
+</div>
+
+
+</html>
